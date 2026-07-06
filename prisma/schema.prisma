@@ -1,0 +1,213 @@
+// Writeflow data model
+// Users + credentials (login) + their API keys (encrypted) + audit & usage logs.
+//
+// Security model:
+//   - Passwords are HASHED (bcrypt) — one-way, never recoverable.
+//   - API keys are ENCRYPTED (AES-256-GCM in lib/crypto.ts) — reversible, because
+//     the key must be usable to call Anthropic. Only ciphertext/iv/authTag are stored.
+//   - Session tokens are stored as a HASH; the raw token lives only in the cookie.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Connection URL lives in prisma.config.ts (Prisma 7 moved it out of the schema).
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN // full access: all users, all logs, all keys (metadata only)
+  DEVELOPER // owns their keys, sees only their own usage logs
+  USER // default for self-serve sign-ups; same self-scoped access as DEVELOPER
+}
+
+enum OtpPurpose {
+  LOGIN // second factor during sign-in
+  ENABLE_MFA // confirm the email works when turning MFA on
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum KeyProvider {
+  ANTHROPIC
+}
+
+enum UsageStatus {
+  SUCCESS
+  ERROR
+  REFUSAL
+}
+
+// Coarse audit categories — the free-form detail goes in AuditLog.metadata.
+enum AuditAction {
+  USER_CREATED
+  USER_REGISTERED
+  USER_UPDATED
+  USER_SUSPENDED
+  USER_DELETED
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGIN_RATE_LIMITED
+  LOGOUT
+  API_KEY_ADDED
+  API_KEY_REVOKED
+  API_KEY_USED
+  ROLE_CHANGED
+  MFA_ENABLED
+  MFA_DISABLED
+  SESSIONS_REVOKED
+}
+
+// ─── Core ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String // bcrypt hash — never the raw password
+  name         String?
+  role         Role       @default(USER)
+  status       UserStatus @default(ACTIVE)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+
+  // Email-based MFA: when on, login requires a one-time code emailed to `email`.
+  mfaEnabled Boolean @default(false)
+
+  apiKeys   ApiKey[]
+  sessions  Session[]
+  usageLogs UsageLog[]
+  auditLogs AuditLog[]   @relation("AuditActor") // actions this user performed
+  otpCodes  EmailOtp[]
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+// One-time email codes for MFA login and MFA enablement. Only the hash is stored.
+model EmailOtp {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   OtpPurpose
+  codeHash  String
+  attempts  Int        @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime   @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_otps")
+}
+
+// Every login attempt, for brute-force rate limiting + lockout (sliding window).
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ipAddress String?
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ipAddress, createdAt])
+  @@map("login_attempts")
+}
+
+// A user's Anthropic API key, stored encrypted at rest.
+model ApiKey {
+  id       String      @id @default(cuid())
+  userId   String
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label    String      @default("Default")
+  provider KeyProvider @default(ANTHROPIC)
+
+  // AES-256-GCM output. The plaintext key is NEVER stored.
+  ciphertext String // hex
+  iv         String // hex, per-key random nonce
+  authTag    String // hex, GCM integrity tag
+  last4      String // last 4 chars of the raw key, for display only
+
+  revoked    Boolean   @default(false)
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  usageLogs UsageLog[]
+
+  @@index([userId])
+  @@index([userId, revoked])
+  @@map("api_keys")
+}
+
+// Login session. Raw token is hashed; only the hash is persisted.
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ─── Logs ───────────────────────────────────────────────────────────────────
+
+// Per-generation record. Developers see their own; admins see everything.
+model UsageLog {
+  id       String  @id @default(cuid())
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKeyId String?
+  apiKey   ApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+
+  model        String // e.g. "claude-opus-4-7"
+  effort       String? // low | medium | high | xhigh | max
+  status       UsageStatus
+  inputTokens  Int?
+  outputTokens Int?
+  latencyMs    Int?
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([createdAt])
+  @@map("usage_logs")
+}
+
+// Security/audit trail. actorId is nullable so system events survive user deletion.
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String?
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  targetType String? // e.g. "User", "ApiKey"
+  targetId   String?
+  metadata   Json? // arbitrary structured detail
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}

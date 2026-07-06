@@ -1,26 +1,125 @@
 @import "tailwindcss";
 
 :root {
+  /* Light theme for the app pages (auth / dashboard / playground) */
   --background: #ffffff;
   --foreground: #171717;
+
+  /* OFF+ design tokens — dark cinematic landing */
+  --bg: #0a0a0b;
+  --surface: #131316;
+  --text: #f4f4f5;
+  --muted: #8a8a93;
+  --line: #26262b;
+  --accent: #2de2d6; /* electric cyan */
+  --accent-2: #4d7cff;
+
+  --fs-overline: clamp(0.7rem, 0.8vw, 0.8rem);
+  --fs-body: clamp(1rem, 1.1vw, 1.15rem);
+  --fs-lead: clamp(1.35rem, 2.2vw, 2rem);
+  --fs-h2: clamp(2.2rem, 5vw, 4.5rem);
+  --fs-display: clamp(3rem, 9vw, 10.5rem);
+
+  --pad-section: clamp(6rem, 12vw, 12rem);
+  --gutter: clamp(1.25rem, 4vw, 5rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-body);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Lenis manages scroll; keep native smooth off */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ── OFF+ landing scope ─────────────────────────────────────────────── */
+.offplus {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body), system-ui, sans-serif;
+  /* subtle vignette + grain-ish depth */
+  position: relative;
+  overflow-x: clip;
+}
+.offplus ::selection {
+  background: var(--accent);
+  color: #06201d;
+}
+
+.offplus .overline {
+  font-size: var(--fs-overline);
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--muted);
+}
+.offplus .display {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.offplus .h2 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.offplus .lead {
+  font-size: var(--fs-lead);
+  color: var(--muted);
+  line-height: 1.35;
+  margin: 0;
+}
+.offplus .accent {
+  color: var(--accent);
+}
+.offplus .section {
+  position: relative;
+  z-index: 1;
+  padding-block: var(--pad-section);
+  padding-inline: var(--gutter);
+}
+.offplus .grid12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--gutter);
+}
+
+/* SplitText mask reveal support */
+.reveal-line {
+  overflow: hidden;
+}
+
+.offplus .webgl-canvas {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
