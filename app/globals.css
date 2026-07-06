@@ -168,6 +168,29 @@ html.lenis body {
   }
 }
 
+/* ── Buttons / nav layout ───────────────────────────────────────────── */
+/* Pricing CTAs fill their card so every card lines up (all breakpoints). */
+.offplus .pricing-cta {
+  display: block !important;
+  width: 100%;
+  text-align: center;
+}
+
+/* Phone: stack the hero buttons full-width, and drop the section links from
+   the nav so the bar isn't a cramped, overflowing row. */
+@media (max-width: 640px) {
+  .offplus .nav-collapse {
+    display: none;
+  }
+  .offplus .hero-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .offplus .hero-cta > a {
+    text-align: center;
+  }
+}
+
 /* SplitText mask reveal support */
 .reveal-line {
   overflow: hidden;

@@ -43,11 +43,11 @@ export function Nav() {
         Write<span className="accent">flow</span>
       </Link>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "clamp(1rem, 2.5vw, 2.5rem)" }}>
-        <a href="#features" className="nav-item overline" style={{ color: "var(--muted)" }}>
+      <div className="nav-actions" style={{ display: "flex", alignItems: "center", gap: "clamp(1rem, 2.5vw, 2.5rem)" }}>
+        <a href="#features" className="nav-item nav-collapse overline" style={{ color: "var(--muted)" }}>
           Features
         </a>
-        <a href="#pricing" className="nav-item overline" style={{ color: "var(--muted)" }}>
+        <a href="#pricing" className="nav-item nav-collapse overline" style={{ color: "var(--muted)" }}>
           Pricing
         </a>
         <Link href="/login" className="nav-item overline" style={{ color: "var(--text)" }}>

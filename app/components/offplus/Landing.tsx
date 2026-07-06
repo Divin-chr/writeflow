@@ -56,7 +56,7 @@ function Hero() {
         </Reveal>
       </div>
 
-      <div style={{ display: "flex", gap: "0.9rem", flexWrap: "wrap", marginTop: "3rem" }}>
+      <div className="hero-cta" style={{ display: "flex", gap: "0.9rem", flexWrap: "wrap", marginTop: "3rem" }}>
         <Link href="/signup" style={primaryBtn}>
           Start writing free
         </Link>
@@ -213,7 +213,7 @@ function Pricing() {
                 </li>
               ))}
             </ul>
-            <Link href="/signup" style={p.featured ? primaryBtn : ghostBtn}>
+            <Link href="/signup" className="pricing-cta" style={p.featured ? primaryBtn : ghostBtn}>
               {p.cta}
             </Link>
           </div>
