@@ -130,35 +130,19 @@ function Features() {
         ease: "none",
       })
     },
-    { end: "+=260%" },
+    // Only pin + scrub horizontally on desktop. On phones the section is a
+    // plain vertical stack (see .feat-* rules in globals.css).
+    { end: "+=260%", media: "(min-width: 768px) and (prefers-reduced-motion: no-preference)" },
   )
 
   return (
-    <section
-      id="features"
-      ref={ref as React.Ref<HTMLElement>}
-      style={{ height: "100svh", overflow: "hidden", background: "var(--bg)", display: "flex", flexDirection: "column", justifyContent: "center", position: "relative", zIndex: 1 }}
-    >
-      <p className="overline" style={{ paddingInline: "var(--gutter)", marginBottom: "2.5rem" }}>
-        What it does — drag through
+    <section id="features" ref={ref as React.Ref<HTMLElement>} className="feat-section">
+      <p className="overline feat-hint" style={{ paddingInline: "var(--gutter)", marginBottom: "2.5rem" }}>
+        What it does<span className="feat-hint-drag"> — drag through</span>
       </p>
-      <div className="feat-track" style={{ display: "flex", gap: "var(--gutter)", paddingInline: "var(--gutter)", width: "max-content" }}>
+      <div className="feat-track">
         {FEATURES.map((f) => (
-          <article
-            key={f.n}
-            style={{
-              width: "clamp(300px, 76vw, 560px)",
-              flexShrink: 0,
-              border: "1px solid var(--line)",
-              background: "var(--surface)",
-              borderRadius: "3px",
-              padding: "clamp(2rem, 4vw, 3.5rem)",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              minHeight: "clamp(340px, 52vh, 460px)",
-            }}
-          >
+          <article key={f.n} className="feat-card">
             <span className="display" style={{ fontSize: "clamp(3rem, 7vw, 6rem)", color: "var(--accent)", lineHeight: 1 }}>
               {f.n}
             </span>

@@ -17,19 +17,28 @@ type SceneOptions = {
   scrub?: number | boolean
   start?: string
   pin?: boolean
+  /** Only run the scene when this media query matches. Lets callers
+   *  opt out on small screens where pinned/horizontal scrubbing feels off. */
+  media?: string
 }
 
 type Build = (tl: gsap.core.Timeline, g: typeof gsap) => void
 
 export function useScrollScene(build: Build, opts: SceneOptions = {}) {
   const ref = useRef<HTMLElement>(null)
-  const { end = "+=200%", scrub = 1, start = "top top", pin = true } = opts
+  const {
+    end = "+=200%",
+    scrub = 1,
+    start = "top top",
+    pin = true,
+    media = "(prefers-reduced-motion: no-preference)",
+  } = opts
 
   useGSAP(
     () => {
       if (!ref.current) return
       const mm = gsap.matchMedia()
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      mm.add(media, () => {
         const tl = gsap.timeline({
           scrollTrigger: { trigger: ref.current, start, end, pin, scrub, anticipatePin: 1 },
         })
